@@ -387,6 +387,7 @@ const ERR = {
 };
 const errText = (e) => (e && e.code in ERR) ? ERR[e.code] : (e && e.message) || "Something went wrong.";
 const USER_RE = /^[a-z0-9_]{3,20}$/;
+const CONFIG_MISSING = false; // Firebase config is provided
 
 if (CONFIG_MISSING) $("#cfgWarn").classList.remove("hidden");
 
