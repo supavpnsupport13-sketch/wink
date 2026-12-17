@@ -272,25 +272,17 @@ import {
   query, where, orderBy, limit, onSnapshot, serverTimestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBjO4rmfAknvOKhsoAHITC49aWMX2F4C40",
+  authDomain: "wink-chat-c5acd.firebaseapp.com",
+  projectId: "wink-chat-c5acd",
+  storageBucket: "wink-chat-c5acd.firebasestorage.app",
+  messagingSenderId: "730471556752",
+  appId: "1:730471556752:web:f52f87218f073417bb1a15"
+};
 
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyBjO4rmfAknvOKhsoAHITC49aWMX2F4C40",
-    authDomain: "wink-chat-c5acd.firebaseapp.com",
-    projectId: "wink-chat-c5acd",
-    storageBucket: "wink-chat-c5acd.firebasestorage.app",
-    messagingSenderId: "730471556752",
-    appId: "1:730471556752:web:f52f87218f073417bb1a15"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
