@@ -281,8 +281,8 @@ const firebaseConfig = {
   messagingSenderId: "730471556752",
   appId: "1:730471556752:web:f52f87218f073417bb1a15"
 };
+const CONFIG_MISSING = false;
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -368,6 +368,21 @@ function showScreen(name) {
 }
 const hideSplash = () => $("#splash").classList.add("hidden");
 
+/* ---- safety net: show a clear message instead of an endless splash ---- */
+function bail(msg) {
+  hideSplash(); showScreen("auth");
+  $("#aErr").textContent = msg;
+}
+if (location.protocol === "file:") {
+  bail("Open the app from your GitHub Pages link (https://...), not by double-clicking the file.");
+}
+setTimeout(() => {
+  if (!$("#splash").classList.contains("hidden"))
+    bail("Could not connect to Firebase. Check your internet and the Firebase config.");
+}, 6000);
+window.addEventListener("unhandledrejection", (e) => console.error("Wink error:", e.reason));
+window.addEventListener("error", (e) => console.error("Wink error:", e.error || e.message));
+
 /* =====================================================
    AUTH
    ===================================================== */
@@ -387,7 +402,6 @@ const ERR = {
 };
 const errText = (e) => (e && e.code in ERR) ? ERR[e.code] : (e && e.message) || "Something went wrong.";
 const USER_RE = /^[a-z0-9_]{3,20}$/;
-const CONFIG_MISSING = false; // Firebase config is provided
 
 if (CONFIG_MISSING) $("#cfgWarn").classList.remove("hidden");
 
@@ -471,7 +485,7 @@ $("#logoutBtn").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, async (u) => {
   if (signingUp) return;
-  if (!u) { teardown(); showScreen("auth"); hideSplash(); return; }
+  if (!u) { try { teardown(); } catch (e) { console.error(e); } showScreen("auth"); hideSplash(); return; }
   try { await boot(u); } catch (e) { toast("Could not load your profile."); showScreen("auth"); hideSplash(); }
 });
 
