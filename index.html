@@ -212,9 +212,39 @@ button.avatar{border:0;padding:0;cursor:pointer}
 .replybar .grow{flex:1;min-width:0;font-size:13px}
 .replybar b{display:block;color:var(--brand)}
 .replybar div div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-#emojiPanel{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:176px;overflow:auto;padding:6px;background:var(--hover);border-radius:16px;margin-bottom:8px}
-#emojiPanel button{font-size:22px;background:none;border:0;border-radius:10px;padding:4px}
-#emojiPanel button:hover{background:var(--line);transform:scale(1.2)}
+#emojiPanel,#stickerPanel{padding:6px;background:var(--hover);border-radius:16px;margin-bottom:8px}
+.emo-tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+.emo-tabs button{flex:none;width:38px;height:38px;border:0;border-radius:12px;background:none;display:grid;place-items:center;padding:0;color:var(--ink)}
+.emo-tabs button.on{background:var(--panel);box-shadow:0 3px 0 var(--line)}
+.emo-tabs img{width:26px;height:26px;display:block;object-fit:contain}
+.emo-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:210px;overflow:auto}
+.emo-grid button{background:none;border:0;border-radius:10px;padding:3px;display:grid;place-items:center;aspect-ratio:1;font-size:22px}
+.emo-grid button:hover{background:var(--line);transform:scale(1.15)}
+.emo-grid img{width:28px;height:28px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.stk-grid{grid-template-columns:repeat(4,1fr);gap:6px}
+.stk-grid .stk{width:100%;height:100%}
+.stk-grid button{padding:4px}
+img.emo{width:1.3em;height:1.3em;vertical-align:-.3em;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.emo-fb{font-size:inherit}
+.edited{font-style:italic;margin-right:2px}
+.stk{width:150px;height:150px;object-fit:contain;display:block;cursor:pointer}
+.stkph{width:150px;height:150px;display:grid;place-items:center;opacity:.4;font-size:32px}
+.bubble.sticker,.row.me .bubble.sticker{background:none;box-shadow:none;padding:0;color:var(--ink)}
+.bubble.sticker .meta{color:var(--muted);opacity:1;padding:0 4px}
+.stkcell{position:relative}
+.stkx{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:var(--danger);color:#fff;display:grid;place-items:center;padding:0}
+.stkx svg{width:12px;height:12px}
+#botRoom{flex:1;display:flex;flex-direction:column;min-height:0}
+#botMsgs{flex:1;overflow-y:auto;padding:12px 4% 10px;background-color:var(--w0);background-image:radial-gradient(var(--line) 1.2px,transparent 1.2px);background-size:22px 22px}
+#botComposer{padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);position:relative;z-index:3;box-shadow:0 -8px 14px -12px var(--shadow)}
+#botText{flex:1;padding:11px 16px;border-radius:22px;border:0;background:var(--hover);color:var(--ink);font-size:16px;box-shadow:inset 0 3px 6px rgba(0,0,0,.1)}
+#botText:focus{outline:2px solid var(--brand)}
+#botSend{width:46px;height:46px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,#a38dff,var(--brand) 60%,#5a36ee);box-shadow:0 4px 0 var(--brand-dk),0 10px 14px -6px rgba(109,74,255,.7)}
+#botSend:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-dk)}
+.botbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.botthumb{max-width:200px;max-height:200px;border-radius:12px;display:block}
+.packtop{display:flex;gap:10px;align-items:center}
+.packcover{width:48px;height:48px;object-fit:contain}
 
 .menu{position:fixed;z-index:70;background:var(--panel);border-radius:20px;padding:8px;min-width:210px;
   box-shadow:0 4px 0 var(--line),0 24px 44px -12px rgba(20,10,60,.6);animation:menuIn .18s cubic-bezier(.2,1.4,.4,1);transform-origin:center bottom}
@@ -299,6 +329,7 @@ button.avatar{border:0;padding:0;cursor:pointer}
         <button id="aSubmit" class="btn" type="submit">Log in</button>
       </form>
       <button id="forgot" class="link" type="button">Forgot password?</button>
+      <button id="authBack" class="link hidden" type="button"></button>
     </div>
   </div>
 </section>
@@ -361,8 +392,10 @@ button.avatar{border:0;padding:0;cursor:pointer}
           <button class="icon-btn" id="rpClose" aria-label="Cancel reply"></button>
         </div>
         <div id="emojiPanel" class="hidden"></div>
+        <div id="stickerPanel" class="hidden"></div>
         <div class="compose-row" id="normalBar">
           <button class="icon-btn" id="emojiBtn" aria-label="Emoji"></button>
+          <button class="icon-btn" id="stickerBtn" aria-label="Stickers"></button>
           <button class="icon-btn" id="attach" aria-label="Send photo"></button>
           <textarea id="text" rows="1" placeholder="Message" maxlength="2000"></textarea>
           <button id="act" aria-label="Send"></button>
@@ -374,6 +407,24 @@ button.avatar{border:0;padding:0;cursor:pointer}
           <button id="recSend" class="icon-btn" style="background:var(--brand);color:#fff" aria-label="Send voice message"></button>
         </div>
         <input type="file" id="file" accept="image/*" hidden>
+      </footer>
+    </div>
+
+    <!-- @WinkStickers bot -->
+    <div id="botRoom" class="hidden">
+      <header class="bar">
+        <button class="icon-btn" id="botBack" aria-label="Back" style="display:grid"></button>
+        <div id="botAv" class="avatar sm"></div>
+        <div class="grow"><div class="title">WinkStickers <span class="tag">BOT</span></div><div class="small">@WinkStickers</div></div>
+      </header>
+      <div id="botMsgs"></div>
+      <footer id="botComposer">
+        <div class="compose-row">
+          <button class="icon-btn" id="botAttach" aria-label="Send a picture or video"></button>
+          <input id="botText" placeholder="Message" autocomplete="off" maxlength="60">
+          <button id="botSend" aria-label="Send"></button>
+        </div>
+        <input type="file" id="botFile" accept="image/*,video/*" hidden>
       </footer>
     </div>
   </section>
@@ -411,9 +462,9 @@ const firebaseConfig = {
   appId: "1:730471556752:web:f52f87218f073417bb1a15"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const app = initializeApp(firebaseConfig);                 // account slot 1
+const app2 = initializeApp(firebaseConfig, "wink-acc2");   // account slot 2
+let auth, db;                                              // always point to the ACTIVE account (set below)
 
 const MSG_LIMIT = 50;        // messages loaded when a chat is opened
 const PRESENCE_MS = 120000;  // "online" heartbeat
@@ -437,6 +488,8 @@ const ICON = {
   link:  ico('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
   reply: ico('<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>'),
   copy:  ico('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  edit:  ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  sticker: ico('<path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><path d="M15 3v6h6"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 11h.01M15 11h.01"/>'),
   chev:  ico('<path d="m6 9 6 6 6-6"/>'),
   down:  ico('<path d="M12 5v14M5 12l7 7 7-7"/>'),
   play:  '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
@@ -461,6 +514,10 @@ $("#recSend").innerHTML = ICON.send;
 $("#rpClose").innerHTML = ICON.x;
 $("#toBottom").innerHTML = ICON.down;
 $("#plusBtn").innerHTML = ICON.plus;
+$("#stickerBtn").innerHTML = ICON.sticker;
+$("#botBack").innerHTML = ICON.back;
+$("#botAttach").innerHTML = ICON.image;
+$("#botSend").innerHTML = ICON.send;
 
 let toastTimer;
 function toast(msg) {
@@ -495,6 +552,21 @@ const fmtDur = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s
 const blobToDataURL = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* ---------- multi-account (max 2, like Telegram) ---------- */
+const SLOTS = [
+  { auth: getAuth(app), db: getFirestore(app) },
+  { auth: getAuth(app2), db: getFirestore(app2) }
+];
+let activeSlot = lsGet("wink-slot", "0") === "1" ? 1 : 0;
+auth = SLOTS[activeSlot].auth; db = SLOTS[activeSlot].db;
+const slotUser = [null, null];
+const slotReady = SLOTS.map(() => { let r; const p = new Promise(x => { r = x; }); return { p, r }; });
+let accCache = {}; try { accCache = JSON.parse(lsGet("wink-acc", "{}")) || {}; } catch (e) { accCache = {}; }
+function saveAccCache() { lsSet("wink-acc", JSON.stringify(accCache)); }
+function cacheActive() {
+  if (state.me) { accCache[activeSlot] = { uid: state.me.uid, username: state.me.username, name: state.me.name || "", photo: state.me.photo || "" }; saveAccCache(); }
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function waitFor(fn, ms = 3000) { const t0 = Date.now(); while (!fn() && Date.now() - t0 < ms) await sleep(80); return fn(); }
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -696,11 +768,40 @@ $("#setupForm").onsubmit = async (ev) => {
 };
 $("#sLogout").onclick = () => signOut(auth);
 
-onAuthStateChanged(auth, async (u) => {
+SLOTS.forEach((sl, i) => onAuthStateChanged(sl.auth, (u) => {
+  slotUser[i] = u; slotReady[i].r();
+  if (!u) { delete accCache[i]; saveAccCache(); }
+  handleAuth(i, u);
+}));
+
+async function handleAuth(i, u) {
+  if (i !== activeSlot) return;
   if (signingUp) return;
-  if (!u) { try { teardown(); } catch (e) { console.error(e); } showScreen("auth"); hideSplash(); return; }
+  if (u && slotUser[1 - i] && slotUser[1 - i].uid === u.uid) { signOut(SLOTS[i].auth); toast("That account is already added."); return; }
+  if (!u) {
+    await Promise.race([slotReady[1 - i].p, sleep(2500)]);
+    if (slotUser[1 - i]) { switchSlot(1 - i); return; }
+    try { teardown(); } catch (e) { console.error(e); } showScreen("auth"); updateAuthBack(); hideSplash(); return;
+  }
   try { await boot(u); } catch (e) { console.error(e); toast("Could not load your profile."); showScreen("auth"); hideSplash(); }
-});
+}
+
+function switchSlot(i) {
+  if (i === activeSlot && state.me) return;
+  if (slotUser[activeSlot]) cacheActive();
+  try { teardown(); } catch (e) { console.error(e); }
+  activeSlot = i; lsSet("wink-slot", String(i));
+  auth = SLOTS[i].auth; db = SLOTS[i].db;
+  const u = slotUser[i];
+  if (u) boot(u).catch((e) => { console.error(e); toast("Could not load that account."); });
+  else { showScreen("auth"); updateAuthBack(); hideSplash(); }
+}
+function updateAuthBack() {
+  const b = $("#authBack"), o = slotUser[1 - activeSlot], c = accCache[1 - activeSlot];
+  if (o) { b.textContent = "← Back to " + (c && c.username ? "@" + c.username : (o.email || "my account")); b.classList.remove("hidden"); }
+  else b.classList.add("hidden");
+}
+$("#authBack").onclick = () => switchSlot(1 - activeSlot);
 
 async function boot(u) {
   const snap = await getDoc(doc(db, "users", u.uid));
@@ -718,14 +819,14 @@ async function boot(u) {
 function updateMeUI() { setAvatar($("#meBtn"), state.me); }
 
 function touchPresence() {
-  if (!state.me || document.visibilityState !== "visible") return;
+  if (!state.me || state.me.showLastSeen === false || document.visibilityState !== "visible") return;
   updateDoc(doc(db, "users", state.me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
 }
 
 function teardown() {
   ["unsubChats", "unsubGroups", "unsubReqIn", "unsubReqOut"].forEach(k => { state[k] && state[k](); state[k] = null; });
   clearInterval(presenceTimer);
-  closeMenu(); closeModal(); closeChat();
+  closeMenu(); closeModal(); closeChat(); botReset();
   state.me = null; state.items = [];
   profiles.clear(); ensured.clear(); chatMap.clear(); groupMap.clear(); unreadPrev.clear();
   reqIn = new Map(); reqOut = new Map(); lastResults = []; searching = false; tab = "chats";
@@ -930,11 +1031,14 @@ function personRow(u, actions) {
   row.onclick = () => openProfile(u.uid);
   return row;
 }
+function botMatches(q) { q = q.trim().toLowerCase().replace(/^@/, ""); return q.length >= 2 && ("winkstickers".startsWith(q) || q.includes("sticker")); }
 function renderResults() {
   const box = $("#results"); box.innerHTML = "";
-  label(box, "People on Wink");
+  const showBot = botMatches($("#search").value);
+  if (showBot) { label(box, "Bots"); box.append(botRow()); }
+  if (lastResults.length || !showBot) label(box, "People on Wink");
   lastResults.forEach(u => box.append(personRow(u, [relButton(u.uid)])));
-  if (!lastResults.length) hint(box, "No one found with that username.");
+  if (!lastResults.length && !showBot) hint(box, "No one found with that username.");
 }
 function reqRow(uid, dir) {
   let p = profiles.get(uid); if (!p) { getProfile(uid).then(renderSide); p = { username: "…" }; }
@@ -1031,6 +1135,7 @@ function openSettings() {
       <button class="btn" id="stSave" type="button">Save changes</button>
       <div class="set-row" style="margin-top:14px"><span>Sounds</span><button class="pill alt" id="stSound" type="button"></button></div>
       <div class="set-row"><span>Dark theme</span><button class="pill alt" id="stTheme" type="button"></button></div>
+      <div class="set-row"><span>Show last seen &amp; online<br><small style="color:var(--muted);font-weight:600">Off = people see “last seen recently”</small></span><button class="pill alt" id="stSeen" type="button"></button></div>
       <button class="btn danger" id="stOut" type="button" style="margin-top:16px">Log out</button>
       <input type="file" id="stFile" accept="image/*" hidden>`;
     const q = (s) => sh.querySelector(s);
@@ -1040,10 +1145,18 @@ function openSettings() {
     q("#stPhoto").onclick = () => q("#stFile").click();
     q("#stFile").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { photo = await squarePhoto(f); paint(); } catch (er) { q("#stErr").textContent = "Could not use this image."; } };
     q("#stPhotoDel").onclick = () => { photo = ""; paint(); };
-    const syncPills = () => { q("#stSound").textContent = soundOn ? "On" : "Off"; q("#stTheme").textContent = theme === "dark" ? "On" : "Off"; };
+    const syncPills = () => { q("#stSound").textContent = soundOn ? "On" : "Off"; q("#stTheme").textContent = theme === "dark" ? "On" : "Off"; q("#stSeen").textContent = state.me.showLastSeen === false ? "Off" : "On"; };
     syncPills();
     q("#stSound").onclick = () => { soundOn = !soundOn; lsSet("wink-sound", soundOn ? "on" : "off"); syncPills(); play("pop"); };
     q("#stTheme").onclick = () => { applyTheme(theme === "dark" ? "light" : "dark"); lsSet("wink-theme", theme); syncPills(); play("pop"); };
+    q("#stSeen").onclick = async () => {
+      const turnOn = state.me.showLastSeen === false;
+      try {
+        await updateDoc(doc(db, "users", state.me.uid), turnOn ? { showLastSeen: true, lastSeen: serverTimestamp() } : { showLastSeen: false, lastSeen: deleteField() });
+        state.me = { ...state.me, showLastSeen: turnOn }; profiles.set(state.me.uid, state.me); syncPills(); play("pop");
+      } catch (e) { console.error(e); toast("Could not change this setting."); }
+    };
+    accountsSection(sh);
     q("#stOut").onclick = () => { closeModal(); signOut(auth); };
     q("#stSave").onclick = async () => {
       const err = q("#stErr"), btn = q("#stSave"); err.textContent = "";
@@ -1311,6 +1424,7 @@ function updateHeader() {
 }
 
 function stopMsgs() {
+  stopOnline();
   state.unsubMsgs && state.unsubMsgs(); state.unsubMsgs = null;
   state.unsubPresence && state.unsubPresence(); state.unsubPresence = null;
   clearInterval(statusTimer);
@@ -1337,6 +1451,12 @@ function updateStatus() {
   if (t && t.toMillis && Date.now() - t.toMillis() < 5000) { s.textContent = "typing…"; s.classList.add("live"); return; }
   s.classList.remove("live");
   const p = profiles.get(oid), ls = p && p.lastSeen && p.lastSeen.toDate ? p.lastSeen.toDate() : null;
+  if (p && p.showLastSeen === false) {
+    const o = cd && cd.online && cd.online[oid];
+    if (o && o.toMillis && Date.now() - o.toMillis() < 45000) { s.textContent = "online"; s.classList.add("live"); }
+    else s.textContent = "last seen recently";
+    return;
+  }
   if (!ls) { s.textContent = p && p.username ? "@" + p.username : ""; return; }
   if (Date.now() - ls.getTime() < PRESENCE_MS + 60000) { s.textContent = "online"; s.classList.add("live"); return; }
   const today = dayKey(ls) === dayKey(new Date());
@@ -1393,6 +1513,7 @@ function renderMessages(list) {
   });
   rows.forEach((row, id) => { if (!keep.has(id)) { row.remove(); rows.delete(id); } });
   refreshTicks();
+  refreshExtras();
   firstRender = false;
   if (stick || mine) scrollBottom(false); else { awayCount += addedOther; updateToBottom(); }
 }
@@ -1447,6 +1568,8 @@ function buildRow(m) {
     b.append(img);
   } else if (m.type === "voice") {
     b.append(buildVoice(m));
+  } else if (m.type === "sticker") {
+    b.classList.add("sticker"); b.append(buildSticker(m));
   } else {
     const t = el("div", "txt"); linkify(t, m.text || ""); b.append(t);
   }
@@ -1513,6 +1636,7 @@ function openMenu(row) {
   menu.append(rx);
   const opt = (icon, label, fn, cls) => { const b = el("button", "opt" + (cls ? " " + cls : "")); b.innerHTML = icon + "<span>" + label + "</span>"; b.onclick = () => { closeMenu(); fn(); }; menu.append(b); };
   opt(ICON.reply, "Reply", () => startReply(m));
+  if (m.type === "text" && m.from === state.me.uid) opt(ICON.edit, "Edit", () => startEdit(m));
   if (m.type === "text") opt(ICON.copy, "Copy", () => { navigator.clipboard && navigator.clipboard.writeText(m.text).then(() => toast("Copied"), () => toast("Could not copy")); });
   const g = isGroup() ? groupMap.get(state.chatId) : null;
   const canDelete = m.from === state.me.uid || (g && g.admins.includes(state.me.uid));
@@ -1536,8 +1660,9 @@ function react(m, emoji) {
 }
 
 /* ---------- reply ---------- */
-const snippetOf = (m) => m.type === "image" ? "📷 Photo" : m.type === "voice" ? "🎤 Voice message" : (m.text || "").slice(0, 80);
+const snippetOf = (m) => m.type === "image" ? "📷 Photo" : m.type === "sticker" ? "🎟️ Sticker" : m.type === "voice" ? "🎤 Voice message" : (m.text || "").slice(0, 80);
 function startReply(m) {
+  if (state.editing) cancelEdit();
   state.replyTo = { id: m.id, from: m.from, text: snippetOf(m) };
   $("#rpName").textContent = m.from === state.me.uid ? "You" : dname(profiles.get(m.from) || state.other);
   $("#rpText").textContent = state.replyTo.text;
@@ -1550,7 +1675,7 @@ $("#rpClose").onclick = clearReply;
 /* ---------- sending ---------- */
 function sendMessage(payload) {
   const me = state.me.uid, cid = state.chatId, group = isGroup();
-  const preview = payload.type === "text" ? payload.text.slice(0, 80) : payload.type === "image" ? "📷 Photo" : "🎤 Voice message";
+  const preview = payload.type === "text" ? payload.text.slice(0, 80) : payload.type === "image" ? "📷 Photo" : payload.type === "sticker" ? "🎟️ Sticker" : "🎤 Voice message";
   const extra = state.replyTo ? { reply: state.replyTo } : {};
   clearReply();
   let p1;
@@ -1579,6 +1704,7 @@ function syncAct() {
   act.setAttribute("aria-label", has ? "Send" : "Record voice message");
 }
 function submitText() {
+  if (state.editing) { saveEdit(); return; }
   const text = input.value.trim();
   if (!text || !state.chatId) return;
   input.value = ""; autosize(); syncAct();
@@ -1588,7 +1714,9 @@ let lastTyping = 0;
 function sendTyping() {
   if (!state.chatId || isGroup() || Date.now() - lastTyping < 3500) return;
   lastTyping = Date.now();
-  updateDoc(doc(db, "chats", state.chatId), { ["typing." + state.me.uid]: serverTimestamp() }).catch(() => {});
+  const upd = { ["typing." + state.me.uid]: serverTimestamp() };
+  if (state.me.showLastSeen === false) { upd["online." + state.me.uid] = serverTimestamp(); startOnlineBeat(); }
+  updateDoc(doc(db, "chats", state.chatId), upd).catch(() => {});
 }
 input.addEventListener("input", () => { autosize(); syncAct(); if (input.value.trim()) sendTyping(); });
 input.addEventListener("keydown", (e) => {
@@ -1600,13 +1728,7 @@ syncAct();
 
 /* ---------- emoji picker ---------- */
 const EMOJIS = "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😒 😞 😔 😢 😭 😤 😡 🤯 😱 🤗 🤔 🤫 🙄 😴 🤒 🤧 👍 👎 👏 🙌 🙏 💪 👋 🤝 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 🔥 ✨ 🎉 🎂 🎁 🌹 ☕ 🍕 🍔 ⚽ 🎮 🎵 🚀 🌈 😈 💯 👀 🤞".split(" ");
-const panel = $("#emojiPanel");
-EMOJIS.forEach(e => { const b = el("button"); b.type = "button"; b.textContent = e; b.onclick = () => {
-  const s = input.selectionStart ?? input.value.length, t = input.selectionEnd ?? s;
-  input.value = input.value.slice(0, s) + e + input.value.slice(t);
-  input.focus(); input.selectionStart = input.selectionEnd = s + e.length; autosize(); syncAct(); play("pop");
-}; panel.append(b); });
-$("#emojiBtn").onclick = () => { panel.classList.toggle("hidden"); play("pop"); };
+$("#emojiBtn").onclick = toggleEmojiPanel;
 $("#emojiBtn").addEventListener("pointerdown", (e) => e.preventDefault());
 
 /* ---------- voice recording ---------- */
@@ -1695,6 +1817,653 @@ function closeViewer() { $("#viewer").classList.add("hidden"); $("#viewerImg").s
 $("#viewer").onclick = (e) => { if (!onViewerSend && e.target.closest(".actions") === null) closeViewer(); };
 $("#viewerCancel").onclick = closeViewer;
 $("#viewerSend").onclick = () => { const f = onViewerSend; closeViewer(); f && f(); };
+
+/* =====================================================
+   ACCOUNTS (Settings → Accounts)
+   ===================================================== */
+function accountsSection(sh) {
+  cacheActive();
+  const box = document.createElement("div");
+  box.innerHTML = '<label class="lbl">Accounts (up to 2)</label><div id="accList"></div>';
+  const list = box.querySelector("#accList");
+  [0, 1].forEach((i) => {
+    const u = slotUser[i], row = el("div", "mrow");
+    if (u) {
+      const c = (i === activeSlot && state.me) ? state.me : (accCache[i] || {});
+      const av = el("div", "avatar sm"), mid = el("div", "mid"), nm = el("div", "nm"), un = el("div", "un");
+      setAvatar(av, c.username || c.name ? c : { username: u.email || "account" });
+      nm.textContent = c.name || c.username || u.email || "Account"; un.textContent = c.username ? "@" + c.username : (u.email || "");
+      mid.append(nm, un); row.append(av, mid);
+      if (i === activeSlot) { const t = el("span", "tag"); t.textContent = "Active"; row.append(t); }
+      else {
+        const sw = el("button", "pill"); sw.type = "button"; sw.textContent = "Switch"; sw.onclick = () => { closeModal(); switchSlot(i); };
+        const rm = el("button", "pill alt"); rm.type = "button"; rm.textContent = "Remove";
+        rm.onclick = () => { if (confirm("Log out of this account?")) { signOut(SLOTS[i].auth); closeModal(); } };
+        row.append(sw, rm);
+      }
+    } else {
+      const add = el("button", "btn small ghost"); add.type = "button"; add.textContent = "+ Add account";
+      add.onclick = () => { closeModal(); switchSlot(i); };
+      row.append(add);
+    }
+    list.append(row);
+  });
+  sh.insertBefore(box, sh.querySelector("#stOut"));
+}
+
+/* =====================================================
+   EDIT MESSAGE
+   ===================================================== */
+state.editing = null;
+function startEdit(m) {
+  if (!m || m.type !== "text" || m.from !== state.me.uid) return;
+  clearReply();
+  state.editing = { id: m.id, chatKind: state.chatKind, chatId: state.chatId, orig: m.text || "" };
+  $("#rpName").textContent = "Edit message"; $("#rpText").textContent = (m.text || "").slice(0, 80);
+  $("#replyBar").classList.remove("hidden");
+  input.value = m.text || ""; autosize(); syncAct(); input.focus();
+}
+function cancelEdit() {
+  if (!state.editing) return;
+  state.editing = null; input.value = ""; autosize(); syncAct();
+  $("#replyBar").classList.add("hidden");
+}
+async function saveEdit() {
+  const ed = state.editing; if (!ed) return;
+  if (ed.chatId !== state.chatId || ed.chatKind !== state.chatKind) { cancelEdit(); return; }
+  const text = input.value.trim().slice(0, 2000);
+  if (!text) { toast("Message cannot be empty."); return; }
+  if (text === ed.orig) { cancelEdit(); return; }
+  const last = msgsBox.lastElementChild, isLast = !!(last && last._m && last._m.id === ed.id);
+  state.editing = null; input.value = ""; autosize(); syncAct(); $("#replyBar").classList.add("hidden");
+  try {
+    await updateDoc(msgDoc(ed.id), { text, edited: true });
+    if (isLast) updateDoc(chatDocRef(), { lastText: text.slice(0, 80) }).catch(() => {});
+    play("react");
+  } catch (e) { console.error(e); toast("Could not edit the message."); }
+}
+// leaving the reply/edit bar (close button, switching chat) cancels the edit
+new MutationObserver(() => { if (state.editing && $("#replyBar").classList.contains("hidden")) cancelEdit(); })
+  .observe($("#replyBar"), { attributes: true, attributeFilter: ["class"] });
+// mic button must not start recording while editing
+act.addEventListener("click", (e) => {
+  if (state.editing && act.dataset.mode !== "send") { e.stopImmediatePropagation(); toast("Type the new text, or close the edit bar."); }
+}, true);
+
+/* called after every message render: shows edited text, "edited" label, 3D emoji */
+function refreshExtras() {
+  rows.forEach((row) => {
+    const m = row._m; if (!m) return;
+    const tx = row.querySelector(".txt");
+    if (tx && m.type === "text" && tx.dataset.raw !== (m.text || "")) { tx.textContent = ""; linkify(tx, m.text || ""); tx.dataset.raw = m.text || ""; }
+    const meta = row.querySelector(".meta");
+    if (meta && m.edited && !meta.querySelector(".edited")) {
+      const ed = el("span", "edited"); ed.textContent = "edited"; meta.insertBefore(ed, meta.querySelector(".time"));
+    }
+    row.querySelectorAll(".txt,.chip,.quote span").forEach(emojify);
+  });
+}
+
+/* =====================================================
+   EMOJI: 3D images everywhere + full picker
+   ===================================================== */
+const EMOJI_3D = "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/";
+const EMOJI_DATA = "https://cdn.jsdelivr.net/npm/unicode-emoji-json@0.8.0/data-by-group.json";
+const hexOf = (e) => [...e].map((c) => c.codePointAt(0).toString(16));
+function emoSrcs(e) {
+  const h = hexOf(e), a = h.join("-"), b = h.filter((x) => x !== "fe0f").join("-");
+  return a === b ? [EMOJI_3D + a + ".webp"] : [EMOJI_3D + a + ".webp", EMOJI_3D + b + ".webp"];
+}
+function emoImg(e, cls) {
+  const img = new Image(), srcs = emoSrcs(e); let k = 0;
+  img.alt = e; img.draggable = false; img.loading = "lazy"; if (cls) img.className = cls;
+  img.onerror = () => {
+    if (++k < srcs.length) { img.src = srcs[k]; return; }
+    const sp = document.createElement("span"); sp.className = "emo-fb"; sp.textContent = e; img.replaceWith(sp);
+  };
+  img.src = srcs[0];
+  return img;
+}
+const EMO_RE = /(?:\p{Regional_Indicator}{2})|(?:[#*0-9]\uFE0F?\u20E3)|(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*\uFE0F?)/gu;
+const EMO_TEST = new RegExp(EMO_RE.source, "u");
+const emoShould = (s) => s.codePointAt(0) >= 0x1F000 || s.includes("\uFE0F") || s.includes("\u200D") || /^\p{Emoji_Presentation}/u.test(s) || /^[#*0-9]/.test(s);
+function emojify(root) {
+  if (!root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest(".emo-fb")) ? NodeFilter.FILTER_REJECT : (EMO_TEST.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)
+  });
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach((n) => {
+    const txt = n.nodeValue, frag = document.createDocumentFragment(); let last = 0, did = false, m;
+    EMO_RE.lastIndex = 0;
+    while ((m = EMO_RE.exec(txt))) {
+      if (!emoShould(m[0])) continue;
+      if (m.index > last) frag.append(document.createTextNode(txt.slice(last, m.index)));
+      frag.append(emoImg(m[0], "emo")); last = m.index + m[0].length; did = true;
+    }
+    if (!did) return;
+    if (last < txt.length) frag.append(document.createTextNode(txt.slice(last)));
+    n.replaceWith(frag);
+  });
+}
+// reaction bar inside the message menu
+new MutationObserver((muts) => muts.forEach((mu) => mu.addedNodes.forEach((n) => {
+  if (n.nodeType === 1 && n.id === "menu") n.querySelectorAll(".rx button").forEach(emojify);
+}))).observe(document.body, { childList: true });
+
+const GROUP_ICON = { "Smileys & Emotion": "😀", "People & Body": "👋", "Animals & Nature": "🐻", "Food & Drink": "🍔", "Travel & Places": "🚗", "Activities": "⚽", "Objects": "💡", "Symbols": "❤️", "Flags": "🏁" };
+let emoGroups = null, emoBuilt = false;
+async function loadEmoji() {
+  if (emoGroups) return emoGroups;
+  try {
+    const r = await fetch(EMOJI_DATA), j = await r.json();
+    emoGroups = Object.entries(j).filter(([name]) => name !== "Component").map(([name, arr]) => ({ name, list: arr.map((x) => x.emoji) })).filter((g) => g.list.length);
+  } catch (e) { emoGroups = [{ name: "Emoji", list: EMOJIS }]; }
+  return emoGroups;
+}
+function insertEmoji(e) {
+  const s = input.selectionStart ?? input.value.length, t = input.selectionEnd ?? s;
+  input.value = input.value.slice(0, s) + e + input.value.slice(t);
+  input.focus(); input.selectionStart = input.selectionEnd = s + e.length; autosize(); syncAct(); play("pop");
+}
+function buildEmojiPanel() {
+  const panel = $("#emojiPanel");
+  panel.innerHTML = '<div class="emo-tabs"></div><div class="emo-grid"></div>';
+  const tabs = panel.querySelector(".emo-tabs"), grid = panel.querySelector(".emo-grid");
+  grid.textContent = "Loading emoji…";
+  loadEmoji().then((groups) => {
+    const show = (gi) => {
+      [...tabs.children].forEach((b, i) => b.classList.toggle("on", i === gi));
+      grid.innerHTML = ""; grid.scrollTop = 0;
+      groups[gi].list.forEach((e) => { const b = el("button"); b.type = "button"; b.title = e; b.append(emoImg(e)); b.onclick = () => insertEmoji(e); grid.append(b); });
+    };
+    groups.forEach((g, gi) => {
+      const b = el("button"); b.type = "button"; b.title = g.name; b.append(emoImg(GROUP_ICON[g.name] || g.list[0])); b.onclick = () => show(gi); tabs.append(b);
+    });
+    show(0);
+  });
+}
+function toggleEmojiPanel() {
+  const p = $("#emojiPanel"), opening = p.classList.contains("hidden");
+  p.classList.toggle("hidden"); $("#stickerPanel").classList.add("hidden");
+  if (opening && !emoBuilt) { emoBuilt = true; buildEmojiPanel(); }
+  play("pop");
+}
+
+/* =====================================================
+   STICKERS: cache, sticker messages, picker, pack preview
+   ===================================================== */
+const MAX_STICKERS = 20, MAX_PACKS = 10;
+const PACK_LINK = (id) => location.origin + location.pathname + "#pack=" + id;
+const packMeta = new Map();       // packId -> pack doc (or null)
+const packStickers = new Map();   // packId -> { rev, list }
+const stCache = new Map();        // "pack/sid/v" -> Promise<{kind,data}|null>
+
+const idbP = new Promise((res) => {
+  try {
+    const r = indexedDB.open("wink-stickers", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("s");
+    r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+  } catch (e) { res(null); }
+});
+async function idbGet(k) {
+  const d = await idbP; if (!d) return null;
+  return new Promise((res) => { try { const q = d.transaction("s").objectStore("s").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } });
+}
+async function idbSet(k, v) { const d = await idbP; if (!d) return; try { d.transaction("s", "readwrite").objectStore("s").put(v, k); } catch (e) {} }
+
+async function getPack(id) {
+  if (packMeta.has(id)) return packMeta.get(id);
+  try { const s = await getDoc(doc(db, "stickerPacks", id)); const p = s.exists() ? { id, ...s.data() } : null; packMeta.set(id, p); return p; }
+  catch (e) { return null; }
+}
+async function getPackStickers(pack) {
+  const key = "pack:" + pack.id, mem = packStickers.get(pack.id);
+  if (mem && mem.rev === pack.rev) return mem.list;
+  const cached = await idbGet(key);
+  if (cached && cached.rev === pack.rev) { packStickers.set(pack.id, cached); return cached.list; }
+  const snap = await getDocs(collection(db, "stickerPacks", pack.id, "stickers"));
+  const list = snap.docs.map((d) => ({ sid: d.id, kind: d.data().kind, data: d.data().data, v: d.data().v }))
+    .sort((a, b) => parseInt(a.sid.slice(1), 10) - parseInt(b.sid.slice(1), 10));
+  const rec = { rev: pack.rev, list };
+  packStickers.set(pack.id, rec); idbSet(key, rec);
+  return list;
+}
+function getSticker(pack, sid, v) {
+  const key = pack + "/" + sid + "/" + (v || "");
+  if (stCache.has(key)) return stCache.get(key);
+  const p = (async () => {
+    const hit = await idbGet(key); if (hit) return hit;
+    const snap = await getDoc(doc(db, "stickerPacks", pack, "stickers", sid));
+    if (!snap.exists()) return null;
+    const d = snap.data(); if (v && d.v !== v) return null;
+    const st = { kind: d.kind, data: d.data, v: d.v }; idbSet(key, st); return st;
+  })();
+  stCache.set(key, p); return p;
+}
+function stickerEl(st) {
+  if (st.kind === "video") {
+    const v = document.createElement("video");
+    v.src = st.data; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.className = "stk";
+    v.play().catch(() => {}); return v;
+  }
+  const i = new Image(); i.src = st.data; i.className = "stk"; i.draggable = false; return i;
+}
+function buildSticker(m) {
+  const w = el("div", "stkwrap"), ph = el("div", "stkph"); ph.textContent = "🎟️"; w.append(ph);
+  const miss = () => { w.innerHTML = ""; const t = el("div", "stkph"); t.style.fontSize = "13px"; t.textContent = "Sticker unavailable"; w.append(t); };
+  getSticker(m.pack, m.sid, m.v).then((s) => {
+    if (!s) { miss(); return; }
+    w.innerHTML = ""; const e = stickerEl(s); e.onclick = () => openPackPreview(m.pack); w.append(e);
+    if (nearBottom()) scrollBottom(false);
+  }).catch(miss);
+  return w;
+}
+
+/* ---------- sticker picker (composer) ---------- */
+const stPanel = $("#stickerPanel");
+let stTab = 0;
+$("#stickerBtn").onclick = () => {
+  const opening = stPanel.classList.contains("hidden");
+  stPanel.classList.toggle("hidden"); $("#emojiPanel").classList.add("hidden");
+  if (opening) renderStickerPanel();
+  play("pop");
+};
+$("#stickerBtn").addEventListener("pointerdown", (e) => e.preventDefault());
+function sendSticker(pack, s) {
+  if (!state.chatId) return;
+  stPanel.classList.add("hidden");
+  sendMessage({ type: "sticker", pack: pack.id, sid: s.sid, v: s.v });
+}
+async function renderStickerPanel() {
+  const ids = state.me.packs || [];
+  stPanel.innerHTML = '<div class="emo-tabs"></div><div class="emo-grid stk-grid"></div>';
+  const tabs = stPanel.querySelector(".emo-tabs"), grid = stPanel.querySelector(".emo-grid");
+  const note = (txt) => { const d = el("div", "hint"); d.style.gridColumn = "1/-1"; d.style.padding = "14px"; d.textContent = txt; return d; };
+  const manage = el("button"); manage.type = "button"; manage.title = "My sticker packs"; manage.innerHTML = ICON.plus; manage.onclick = openPackList;
+  if (!ids.length) { tabs.append(manage); grid.append(note("No sticker packs yet. Tap + to manage packs, or search “WinkStickers” in the search bar to make your own.")); return; }
+  grid.append(note("Loading…"));
+  const packs = (await Promise.all(ids.map(getPack))).filter(Boolean);
+  if (!packs.length) { tabs.append(manage); grid.innerHTML = ""; grid.append(note("Your packs are not available any more.")); return; }
+  const show = async (i) => {
+    stTab = i; [...tabs.children].forEach((b, k) => b.classList.toggle("on", k === i));
+    grid.innerHTML = ""; grid.append(note("Loading…"));
+    let list = []; try { list = await getPackStickers(packs[i]); } catch (e) { console.error(e); }
+    grid.innerHTML = "";
+    if (!list.length) { grid.append(note("This pack is empty.")); return; }
+    list.forEach((s) => { const b = el("button"); b.type = "button"; b.append(stickerEl(s)); b.onclick = () => sendSticker(packs[i], s); grid.append(b); });
+  };
+  packs.forEach((p, i) => {
+    const b = el("button"); b.type = "button"; b.title = p.name;
+    if (p.cover) { const im = new Image(); im.src = p.cover; b.append(im); } else b.textContent = (p.name || "?")[0];
+    b.onclick = () => show(i); tabs.append(b);
+  });
+  tabs.append(manage);
+  show(Math.min(stTab, packs.length - 1));
+}
+
+async function openPackList() {
+  const packs = ((await Promise.all((state.me.packs || []).map(getPack))).filter(Boolean));
+  openModal((sh) => {
+    sh.innerHTML = '<div class="sh-head"><h2>My stickers</h2><button class="icon-btn" data-close aria-label="Close"></button></div><div id="plList"></div><div class="btnrow"><button class="btn small" id="plBot" type="button">Make sticker packs</button></div>';
+    const list = sh.querySelector("#plList");
+    if (!packs.length) { const d = el("div", "hint"); d.textContent = "No packs added yet. Open a pack link, or make your own with the bot."; list.append(d); }
+    packs.forEach((p) => {
+      const row = el("div", "mrow"), av = el("div", "avatar sm"), mid = el("div", "mid"), nm = el("div", "nm"), un = el("div", "un");
+      if (p.cover) { av.style.backgroundImage = 'url("' + p.cover + '")'; av.style.backgroundColor = "transparent"; av.classList.add("photo"); } else { setAvatar(av, { name: p.name }); }
+      nm.textContent = p.name; un.textContent = (p.count || 0) + " stickers";
+      const rm = el("button", "pill alt"); rm.type = "button"; rm.textContent = "Remove";
+      rm.onclick = async () => {
+        try {
+          const packs2 = (state.me.packs || []).filter((x) => x !== p.id);
+          await updateDoc(doc(db, "users", state.me.uid), { packs: packs2 });
+          state.me = { ...state.me, packs: packs2 }; profiles.set(state.me.uid, state.me);
+          toast("Pack removed"); closeModal(); stPanel.classList.add("hidden");
+        } catch (e) { toast("Could not remove."); }
+      };
+      mid.append(nm, un); row.append(av, mid, rm); list.append(row);
+    });
+    sh.querySelector("#plBot").onclick = () => { closeModal(); openBot(); };
+  });
+}
+
+/* ---------- pack preview / add-by-link ---------- */
+async function openPackPreview(id) {
+  const p = await getPack(id);
+  if (!p) { toast("This sticker pack is not available."); return; }
+  let list = []; try { list = await getPackStickers(p); } catch (e) { console.error(e); }
+  const has = (state.me.packs || []).includes(id);
+  openModal((sh) => {
+    sh.innerHTML = '<div class="sh-head"><h2></h2><button class="icon-btn" data-close aria-label="Close"></button></div><div id="ppInfo" style="color:var(--muted);margin-bottom:8px"></div><div class="emo-grid stk-grid" id="ppGrid"></div><div class="btnrow"><button class="btn" id="ppAct" type="button"></button></div>';
+    sh.querySelector("h2").textContent = p.name;
+    sh.querySelector("#ppInfo").textContent = list.length + " sticker" + (list.length === 1 ? "" : "s");
+    const grid = sh.querySelector("#ppGrid"); list.forEach((s) => { const c = el("div"); c.append(stickerEl(s)); grid.append(c); });
+    const act2 = sh.querySelector("#ppAct"); act2.textContent = has ? "Remove stickers" : "Add stickers";
+    act2.onclick = async () => {
+      try {
+        const packs2 = has ? (state.me.packs || []).filter((x) => x !== id) : [...(state.me.packs || []).filter((x) => x !== id), id];
+        await updateDoc(doc(db, "users", state.me.uid), { packs: packs2 });
+        state.me = { ...state.me, packs: packs2 }; profiles.set(state.me.uid, state.me);
+        toast(has ? "Pack removed" : "Stickers added"); play("react"); closeModal();
+      } catch (e) { toast("Could not update your stickers."); }
+    };
+  });
+}
+let pendingPack = null;
+function readPackHash() {
+  const m = location.hash.match(/pack=([A-Za-z0-9]{10,40})/);
+  if (m) { pendingPack = m[1]; history.replaceState(null, "", location.pathname + location.search); }
+}
+readPackHash();
+window.addEventListener("hashchange", () => { readPackHash(); if (state.me && pendingPack) { const id = pendingPack; pendingPack = null; openPackPreview(id); } });
+new MutationObserver(() => {
+  if (state.me && pendingPack && !$("#app").classList.contains("hidden")) { const id = pendingPack; pendingPack = null; openPackPreview(id); }
+}).observe($("#app"), { attributes: true, attributeFilter: ["class"] });
+
+/* ---------- making stickers from a picture / short clip ---------- */
+function posterOf(c) {
+  const t = document.createElement("canvas"); t.width = t.height = 72;
+  const sc = 72 / Math.max(c.width, c.height);
+  t.getContext("2d").drawImage(c, (72 - c.width * sc) / 2, (72 - c.height * sc) / 2, c.width * sc, c.height * sc);
+  return t.toDataURL("image/webp", 0.8);
+}
+function makeImageSticker(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      for (const max of [384, 320, 256, 192]) {
+        const sc = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        const data = c.toDataURL("image/webp", 0.85);
+        if (data.length < 220000 || max === 192) {
+          if (data.length > 900000) { reject(new Error("big")); return; }
+          resolve({ kind: "image", data, poster: posterOf(c) }); return;
+        }
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad")); };
+    img.src = url;
+  });
+}
+function pickVideoMime() {
+  if (!window.MediaRecorder) return "";
+  return ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+}
+function makeVideoSticker(file, maxSec = 8, size = 256, bps = 400000) {
+  return new Promise((resolve, reject) => {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { reject(new Error("unsupported")); return; }
+    const url = URL.createObjectURL(file), v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = url;
+    const fail = (e) => { URL.revokeObjectURL(url); reject(e || new Error("video")); };
+    v.onerror = () => fail();
+    v.onloadedmetadata = () => {
+      const w0 = v.videoWidth || size, h0 = v.videoHeight || size, sc = Math.min(1, size / Math.max(w0, h0));
+      const cw = Math.max(2, Math.round(w0 * sc / 2) * 2), ch = Math.max(2, Math.round(h0 * sc / 2) * 2);
+      const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+      const ctx = c.getContext("2d"), mime = pickVideoMime(), chunks = [];
+      let rec;
+      try { rec = new MediaRecorder(c.captureStream(24), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: bps }); } catch (e) { fail(e); return; }
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      let poster = "", raf = 0, stopped = false;
+      const stop = () => { if (stopped) return; stopped = true; cancelAnimationFrame(raf); v.pause(); try { rec.stop(); } catch (e) {} };
+      rec.onstop = async () => {
+        URL.revokeObjectURL(url);
+        const blob = new Blob(chunks, { type: rec.mimeType || mime || "video/webm" });
+        if (!blob.size) { reject(new Error("empty")); return; }
+        const data = await blobToDataURL(blob);
+        if (data.length > 900000) { reject(new Error("big")); return; }
+        resolve({ kind: "video", data, poster });
+      };
+      const draw = () => {
+        ctx.clearRect(0, 0, cw, ch); ctx.drawImage(v, 0, 0, cw, ch);
+        if (!poster && v.currentTime > 0.05) poster = posterOf(c);
+        if (v.currentTime >= maxSec || v.ended) { stop(); return; }
+        raf = requestAnimationFrame(draw);
+      };
+      v.onended = stop;
+      rec.start();
+      v.play().then(() => { raf = requestAnimationFrame(draw); }).catch(fail);
+      setTimeout(stop, (maxSec + 1.5) * 1000);
+    };
+  });
+}
+
+/* =====================================================
+   @WinkStickers BOT
+   ===================================================== */
+const bot = { open: false, mode: "idle", pack: null, started: false };
+const botMsgs = $("#botMsgs");
+function botAvatar(n) { n.style.backgroundColor = "#FF6B9A"; n.style.backgroundImage = ""; n.textContent = "🎨"; emojify(n); }
+botAvatar($("#botAv"));
+function botRow() {
+  const row = el("div", "item"); row.tabIndex = 0;
+  const av = el("div", "avatar"), mid = el("div", "mid"), nm = el("div", "nm"), pv = el("div", "pv"), tg = el("span", "tag");
+  botAvatar(av); nm.textContent = "WinkStickers "; tg.textContent = "BOT"; nm.append(tg); pv.textContent = "Make your own sticker packs";
+  mid.append(nm, pv); row.append(av, mid);
+  const go = () => { clearSearch(); openBot(); };
+  row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  return row;
+}
+function openBot() {
+  closeChat();
+  bot.open = true;
+  $("#empty").classList.add("hidden"); $("#botRoom").classList.remove("hidden");
+  $("#app").classList.add("in-chat");
+  if (matchMedia("(max-width:799px)").matches && !(history.state && history.state.chat)) history.pushState({ chat: 1 }, "");
+  if (!bot.started) { bot.started = true; botMenu("Hi " + dname(state.me) + "! I'm @WinkStickers 🎨\nI turn your pictures and short video clips into stickers. A pack holds up to " + MAX_STICKERS + " stickers, and you can share it with a link."); }
+}
+function closeBot() {
+  if (!bot.open) return;
+  bot.open = false; $("#botRoom").classList.add("hidden");
+  if (!state.chatId) { $("#empty").classList.remove("hidden"); $("#app").classList.remove("in-chat"); }
+}
+function botReset() {
+  bot.mode = "idle"; bot.pack = null; bot.started = false; botMsgs.innerHTML = "";
+  if (bot.open) { bot.open = false; $("#botRoom").classList.add("hidden"); }
+}
+// a normal chat opening takes over the right-hand side
+new MutationObserver(() => { if (bot.open && !$("#room").classList.contains("hidden")) { bot.open = false; $("#botRoom").classList.add("hidden"); } })
+  .observe($("#room"), { attributes: true, attributeFilter: ["class"] });
+$("#botBack").onclick = () => { if (history.state && history.state.chat) history.back(); else closeBot(); };
+window.addEventListener("popstate", () => { if (bot.open) closeBot(); });
+
+function botBubble(side, build) {
+  const row = el("div", "row" + (side === "me" ? " me" : "")), b = el("div", "bubble");
+  build(b); row.append(b); botMsgs.append(row); botMsgs.scrollTop = botMsgs.scrollHeight; return row;
+}
+function botSay(text, buttons) {
+  return botBubble("bot", (b) => {
+    const t = el("div", "txt"); linkify(t, text); emojify(t); b.append(t);
+    if (buttons && buttons.length) {
+      const bx = el("div", "botbtns");
+      buttons.forEach(([label, fn]) => { const p = el("button", "pill"); p.type = "button"; p.textContent = label; emojify(p); p.onclick = fn; bx.append(p); });
+      b.append(bx);
+    }
+  });
+}
+function botMe(text) { botBubble("me", (b) => { const t = el("div", "txt"); t.textContent = text; b.append(t); }); }
+function botSticker(st) { botBubble("bot", (b) => { b.classList.add("sticker"); const e = stickerEl(st); e.style.cursor = "default"; b.append(e); }); }
+function botMenu(text) { botSay(text || "What would you like to do?", [["✨ New pack", botNewPack], ["📦 My packs", botMyPacks], ["❓ Help", botHelp]]); }
+function botErr() { botSay("Something went wrong. If it keeps happening, make sure the latest Firestore rules are published.", [["Menu", () => botMenu()]]); }
+function botHelp() {
+  botSay("Here is how I work:\n\n1. Tap “New pack” and send me a name.\n2. Send pictures or short video clips (up to 8 seconds) with the 📎 button. Each one becomes a sticker. A pack can hold " + MAX_STICKERS + " stickers.\n3. Tap Done and share the link with friends.\n\nTransparent PNGs keep their transparency. In any chat, tap the sticker button next to the emoji button to use your packs.\n\nCommands: /newpack  /mypacks  /done  /cancel  /help", [["✨ New pack", botNewPack], ["📦 My packs", botMyPacks]]);
+}
+function botCancel() { bot.mode = "idle"; bot.pack = null; botMenu("Okay, cancelled."); }
+async function botNewPack() {
+  try {
+    const snap = await getDocs(query(collection(db, "stickerPacks"), where("owner", "==", state.me.uid)));
+    if (snap.size >= MAX_PACKS) { botSay("You already have " + MAX_PACKS + " packs. Delete one from “My packs” first.", [["📦 My packs", botMyPacks]]); return; }
+  } catch (e) { console.error(e); botErr(); return; }
+  bot.mode = "await_name"; bot.pack = null;
+  botSay("Great! Send me a name for your new sticker pack (up to 40 characters).", [["Cancel", botCancel]]);
+}
+async function botCreatePack(name) {
+  name = name.trim().slice(0, 40);
+  if (!name) { botSay("Please send a name for the pack."); return; }
+  try {
+    const ref = await addDoc(collection(db, "stickerPacks"), { name, owner: state.me.uid, count: 0, rev: Date.now(), cover: "", createdAt: serverTimestamp() });
+    const packs2 = [...(state.me.packs || []), ref.id];
+    await updateDoc(doc(db, "users", state.me.uid), { packs: packs2 });
+    state.me = { ...state.me, packs: packs2 }; profiles.set(state.me.uid, state.me);
+    bot.pack = { id: ref.id, name, count: 0 }; bot.mode = "await_sticker";
+    botSay("Pack “" + name + "” created ✅\nNow send me a picture or a short video clip (up to 8 seconds) with the 📎 button. That becomes sticker #1. You can add up to " + MAX_STICKERS + ".", [["Done", botDone], ["Cancel", botCancel]]);
+  } catch (e) { console.error(e); botErr(); }
+}
+async function botAddSticker(file) {
+  const pack = bot.pack, isVid = file.type.startsWith("video/");
+  if (!isVid && !file.type.startsWith("image/")) { botSay("Please send a picture or a video clip."); return; }
+  botBubble("me", (b) => {
+    const url = URL.createObjectURL(file);
+    let n;
+    if (isVid) { n = document.createElement("video"); n.src = url; n.muted = true; n.loop = true; n.autoplay = true; n.playsInline = true; n.setAttribute("playsinline", ""); }
+    else { n = new Image(); n.src = url; }
+    n.className = "botthumb"; b.append(n);
+  });
+  const wait = botSay(isVid ? "Making your video sticker… this can take up to 10 seconds ⏳" : "Making your sticker… ⏳");
+  try {
+    let st;
+    if (isVid) {
+      try { st = await makeVideoSticker(file); }
+      catch (e) { if (e && e.message === "big") st = await makeVideoSticker(file, 8, 192, 220000); else throw e; }
+    } else st = await makeImageSticker(file);
+    const taken = await getDocs(collection(db, "stickerPacks", pack.id, "stickers"));
+    const used = new Set(taken.docs.map((d) => d.id));
+    let slot = null; for (let i = 0; i < MAX_STICKERS; i++) if (!used.has("s" + i)) { slot = "s" + i; break; }
+    if (!slot) { wait.remove(); bot.mode = "idle"; botSay("This pack is full (" + MAX_STICKERS + "/" + MAX_STICKERS + ").", [["Done", botDone]]); return; }
+    const v = Math.random().toString(36).slice(2, 10);
+    await setDoc(doc(db, "stickerPacks", pack.id, "stickers", slot), { kind: st.kind, data: st.data, v, createdAt: serverTimestamp() });
+    pack.count = used.size + 1;
+    const upd = { count: pack.count, rev: Date.now() };
+    if (used.size === 0) upd.cover = st.poster || "";
+    await updateDoc(doc(db, "stickerPacks", pack.id), upd);
+    packMeta.delete(pack.id); packStickers.delete(pack.id);
+    wait.remove(); botSticker(st); play("react");
+    if (pack.count >= MAX_STICKERS) { botSay("Sticker #" + pack.count + " added ✅ The pack is full (" + MAX_STICKERS + "/" + MAX_STICKERS + ")."); botDone(); }
+    else botSay("Sticker #" + pack.count + " added ✅ (" + pack.count + "/" + MAX_STICKERS + ")\nSend another one, or tap Done.", [["Done", botDone]]);
+  } catch (e) {
+    console.error(e); wait.remove();
+    botSay(e && e.message === "unsupported" ? "This browser cannot make video stickers. Try pictures, or use Chrome / a newer browser." : "Sorry, I could not make a sticker from that file. Try a different picture or a shorter clip.", [["Done", botDone]]);
+  }
+}
+function botDone() {
+  const p = bot.pack;
+  if (!p) { botMenu("Nothing to finish right now."); return; }
+  if (!p.count) { botSay("The pack is still empty. Send at least one picture or clip first.", [["Cancel", botCancel]]); return; }
+  bot.mode = "idle"; bot.pack = null;
+  const link = PACK_LINK(p.id);
+  botSay("Your pack “" + p.name + "” is ready 🎉 (" + p.count + "/" + MAX_STICKERS + ")\nShare this link. Friends open it and tap “Add stickers”:\n" + link,
+    [["Copy link", () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => toast("Link copied"), () => toast("Could not copy")); }], ["📦 My packs", botMyPacks]]);
+}
+async function botMyPacks() {
+  try {
+    const snap = await getDocs(query(collection(db, "stickerPacks"), where("owner", "==", state.me.uid)));
+    if (snap.empty) { botSay("You don't have any packs yet.", [["✨ New pack", botNewPack]]); return; }
+    botSay("You have " + snap.size + " pack" + (snap.size > 1 ? "s" : "") + ":");
+    snap.docs.forEach((d) => botPackCard(d.id, d.data()));
+  } catch (e) { console.error(e); botErr(); }
+}
+function botPackCard(id, p) {
+  botBubble("bot", (b) => {
+    const top = el("div", "packtop");
+    if (p.cover) { const i = new Image(); i.src = p.cover; i.className = "packcover"; top.append(i); }
+    const t = el("div", "txt"); t.textContent = p.name + "\n" + (p.count || 0) + "/" + MAX_STICKERS + " stickers"; top.append(t); b.append(top);
+    const bx = el("div", "botbtns"), btn = (label, fn) => { const x = el("button", "pill"); x.type = "button"; x.textContent = label; emojify(x); x.onclick = fn; bx.append(x); };
+    btn("➕ Add sticker", () => {
+      if ((p.count || 0) >= MAX_STICKERS) { botSay("This pack is full (" + MAX_STICKERS + "/" + MAX_STICKERS + ")."); return; }
+      bot.pack = { id, name: p.name, count: p.count || 0 }; bot.mode = "await_sticker";
+      botSay("Send me the next picture or clip for “" + p.name + "”.", [["Done", botDone], ["Cancel", botCancel]]);
+    });
+    btn("🗂 Manage", () => openPackManage(id));
+    btn("🔗 Link", () => { const l = PACK_LINK(id); navigator.clipboard && navigator.clipboard.writeText(l).then(() => toast("Link copied"), () => toast("Could not copy")); });
+    btn("🗑 Delete", () => botDeletePack(id, p.name));
+    b.append(bx);
+  });
+}
+async function botDeletePack(id, name) {
+  if (!confirm("Delete the pack “" + name + "” and all its stickers?")) return;
+  try {
+    const snap = await getDocs(collection(db, "stickerPacks", id, "stickers"));
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+    await deleteDoc(doc(db, "stickerPacks", id));
+    const packs2 = (state.me.packs || []).filter((x) => x !== id);
+    await updateDoc(doc(db, "users", state.me.uid), { packs: packs2 });
+    state.me = { ...state.me, packs: packs2 }; profiles.set(state.me.uid, state.me);
+    packMeta.delete(id); packStickers.delete(id);
+    play("del"); botSay("Pack “" + name + "” deleted.", [["Menu", () => botMenu()]]);
+  } catch (e) { console.error(e); botErr(); }
+}
+async function openPackManage(id) {
+  const p = await getPack(id); if (!p) return;
+  let list = [];
+  try {
+    const snap = await getDocs(collection(db, "stickerPacks", id, "stickers"));
+    list = snap.docs.map((d) => ({ sid: d.id, ...d.data() })).sort((a, b) => parseInt(a.sid.slice(1), 10) - parseInt(b.sid.slice(1), 10));
+  } catch (e) { toast("Could not load the pack."); return; }
+  openModal((sh) => {
+    sh.innerHTML = '<div class="sh-head"><h2></h2><button class="icon-btn" data-close aria-label="Close"></button></div><div id="pmInfo" style="color:var(--muted);margin-bottom:8px"></div><div class="emo-grid stk-grid" id="pmGrid"></div>';
+    sh.querySelector("h2").textContent = p.name; sh.querySelector("#pmInfo").textContent = list.length + "/" + MAX_STICKERS + " stickers. Tap × to delete one.";
+    const grid = sh.querySelector("#pmGrid");
+    list.forEach((s) => {
+      const cell = el("div", "stkcell"); cell.append(stickerEl(s));
+      const x = el("button", "stkx"); x.type = "button"; x.innerHTML = ICON.x; x.setAttribute("aria-label", "Delete sticker");
+      x.onclick = async () => {
+        if (!confirm("Delete this sticker?")) return;
+        try {
+          await deleteDoc(doc(db, "stickerPacks", id, "stickers", s.sid));
+          await updateDoc(doc(db, "stickerPacks", id), { count: Math.max(0, list.length - 1), rev: Date.now() });
+          packMeta.delete(id); packStickers.delete(id); play("del"); toast("Sticker deleted"); setTimeout(() => openPackManage(id), 150);
+        } catch (e) { toast("Could not delete."); }
+      };
+      cell.append(x); grid.append(cell);
+    });
+  });
+}
+function botSend() {
+  const inp = $("#botText"), text = inp.value.trim(); if (!text) return; inp.value = "";
+  botMe(text);
+  const cmd = text.toLowerCase();
+  if (cmd === "/start" || cmd === "/menu") return botMenu();
+  if (cmd === "/help") return botHelp();
+  if (cmd === "/newpack") return botNewPack();
+  if (cmd === "/mypacks") return botMyPacks();
+  if (cmd === "/done") return botDone();
+  if (cmd === "/cancel") return botCancel();
+  if (bot.mode === "await_name") return botCreatePack(text);
+  if (bot.mode === "await_sticker") { botSay("Send me a picture or a short video with the 📎 button, or tap Done.", [["Done", botDone]]); return; }
+  botMenu("I did not get that. Pick an option:");
+}
+$("#botSend").onclick = botSend;
+$("#botText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); botSend(); } });
+$("#botAttach").onclick = () => $("#botFile").click();
+$("#botFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (bot.mode !== "await_sticker" || !bot.pack) { botSay("Create a pack first, then send me pictures or clips.", [["✨ New pack", botNewPack], ["📦 My packs", botMyPacks]]); return; }
+  await botAddSticker(f);
+};
+
+/* =====================================================
+   "online" while chatting, for people who hide last seen
+   ===================================================== */
+let onlineBeat = null;
+function startOnlineBeat() {
+  if (onlineBeat && onlineBeat.chatId === state.chatId) return;
+  stopOnline();
+  const chatId = state.chatId;
+  onlineBeat = { chatId, timer: setInterval(() => {
+    if (state.chatId !== chatId || isGroup() || document.visibilityState !== "visible" || !state.me || state.me.showLastSeen !== false) { stopOnline(); return; }
+    updateDoc(doc(db, "chats", chatId), { ["online." + state.me.uid]: serverTimestamp() }).catch(() => {});
+  }, 20000) };
+}
+function stopOnline() {
+  if (!onlineBeat) return;
+  const b = onlineBeat; onlineBeat = null; clearInterval(b.timer);
+  if (state.me) updateDoc(doc(db, "chats", b.chatId), { ["online." + state.me.uid]: deleteField() }).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") stopOnline(); });
+window.addEventListener("pagehide", stopOnline);
 </script>
 </body>
 </html>
