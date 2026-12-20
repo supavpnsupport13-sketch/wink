@@ -282,6 +282,23 @@ img.emo{width:1.3em;height:1.3em;vertical-align:-.3em;display:inline-block;filte
 #viewer .btn.ghost{background:#2a2147;color:#fff;box-shadow:0 5px 0 #130c28}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1A1033;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;font-weight:700;z-index:80;max-width:90%;text-align:center;box-shadow:0 10px 20px -6px rgba(0,0,0,.5)}
 
+.item .end svg.i{width:14px;height:14px;color:var(--brand)}
+.chatsearch{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.chatsearch input{flex:1;min-width:0;padding:9px 14px;border-radius:20px;border:0;background:var(--hover);color:var(--ink);font-size:15px;box-shadow:inset 0 3px 6px rgba(0,0,0,.1)}
+.chatsearch input:focus{outline:2px solid var(--brand)}
+.chatsearch #csCount{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.row.hit .bubble{outline:2px solid var(--wink);outline-offset:2px}
+.row.hit-cur .bubble{outline:3px solid var(--brand);outline-offset:2px}
+.pinbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);cursor:pointer}
+.pinbar .pinicon{color:var(--brand);display:grid}
+.pinbar .pinmid{flex:1;min-width:0}
+.pinbar b{display:block;font-size:12px;color:var(--brand)}
+.pinbar #pinText{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.locknote{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-height:46px;color:var(--muted);font-weight:700;text-align:center}
+.wallgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.wallsw{height:84px;border-radius:16px;border:2px solid var(--line);display:flex;align-items:flex-end;justify-content:center;padding:6px;box-shadow:0 3px 0 var(--line);color:var(--ink);font-family:inherit}
+.wallsw span{background:var(--panel);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:800}
+.wallsw.on{border-color:var(--brand)}
 @media (max-width:799px){
   #side{width:100%;border:0}
   #conv{display:none}
@@ -384,6 +401,19 @@ img.emo{width:1.3em;height:1.3em;vertical-align:-.3em;display:inline-block;filte
         </div>
         <button class="icon-btn" id="wallBtn" title="Change wallpaper" aria-label="Change wallpaper"></button>
       </header>
+      <div id="chatSearch" class="chatsearch hidden">
+        <input id="csInput" placeholder="Search in chat" autocomplete="off">
+        <span id="csCount"></span>
+        <button class="icon-btn" id="csUp" aria-label="Previous match"></button>
+        <button class="icon-btn" id="csDown" aria-label="Next match"></button>
+        <button class="pill alt" id="csOlder" type="button" title="Search the last 300 messages">Older</button>
+        <button class="icon-btn" id="csClose" aria-label="Close search"></button>
+      </div>
+      <div id="pinBar" class="pinbar hidden">
+        <div class="pinicon" id="pinIcon"></div>
+        <div class="pinmid"><b id="pinTitle"></b><div id="pinText"></div></div>
+        <button class="icon-btn" id="pinX" aria-label="Unpin message"></button>
+      </div>
       <div id="msgs" data-wall="0"></div>
       <button id="toBottom" class="hidden" aria-label="Scroll to latest"></button>
       <footer id="composer">
@@ -393,6 +423,7 @@ img.emo{width:1.3em;height:1.3em;vertical-align:-.3em;display:inline-block;filte
         </div>
         <div id="emojiPanel" class="hidden"></div>
         <div id="stickerPanel" class="hidden"></div>
+        <div id="lockNote" class="locknote hidden"><span id="lockText"></span><button class="pill" id="lockBtn" type="button"></button></div>
         <div class="compose-row" id="normalBar">
           <button class="icon-btn" id="emojiBtn" aria-label="Emoji"></button>
           <button class="icon-btn" id="stickerBtn" aria-label="Stickers"></button>
@@ -883,7 +914,7 @@ async function sendReq(uid) {
   catch (e) { toast("Could not send the request."); }
 }
 async function acceptReq(uid) {
-  try { await updateDoc(doc(db, "requests", pairId(state.me.uid, uid)), { status: "accepted" }); toast("You can chat now"); play("react"); }
+  try { await updateDoc(doc(db, "requests", pairId(state.me.uid, uid)), { status: "accepted" }); unlockChat(uid); toast("You can chat now"); play("react"); }
   catch (e) { toast("Could not accept."); }
 }
 async function removeReq(uid) {
@@ -930,6 +961,7 @@ function refreshLists(fromSnap) {
   const dms = [...chatMap.entries()].map(([id, c]) => ({ kind: "dm", id, ...c })).filter(c => c.lastAt);
   const gs = [...groupMap.entries()].map(([id, g]) => ({ kind: "group", id, ...g }));
   state.items = [...dms, ...gs].sort((a, b) => ts(b) - ts(a));
+  state.items = pinSorted(state.items);
 
   let alert = false;
   const openKey = state.chatKind + ":" + state.chatId;
@@ -981,7 +1013,7 @@ function chatRow(it) {
     const sp = profiles.get(it.lastFrom);
     if (sp) who = dname(sp) + ": "; else if (it.lastFrom) getProfile(it.lastFrom).then(renderSide);
   }
-  pv.textContent = it.lastText ? who + it.lastText : (it.kind === "group" ? "Group created" : "");
+  pv.textContent = (it.lastAt && it.lastAt.toMillis() <= clearedAt(it.kind, it.id)) ? "" : (it.lastText ? who + it.lastText : (it.kind === "group" ? "Group created" : ""));
   mid.append(nm, pv);
   const end = el("div", "end"), tm = el("span");
   const lt = it.lastAt || it.createdAt;
@@ -992,6 +1024,7 @@ function chatRow(it) {
   row.append(av, mid, end);
   const go = () => it.kind === "dm" ? openDm(ouid) : openRoom("group", it.id);
   row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  addPinMenu(row, it);
   return row;
 }
 
@@ -1286,6 +1319,7 @@ async function openGroupInfo() {
     const q = (s) => sh.querySelector(s);
     q("#giName").value = g.name; q("#giDesc").value = g.desc || ""; q("#giName").disabled = !admin; q("#giDesc").disabled = !admin;
     q("#giCode").textContent = g.inviteCode;
+    if (admin) permsSection(sh, g, gid);
     const paint = () => setAvatar(q("#giAv"), { name: q("#giName").value || g.name, photo });
     paint(); q("#giName").addEventListener("input", paint);
     q("#giCount").textContent = g.members.length + " members";
@@ -1383,7 +1417,7 @@ async function openRoom(kind, gid, otherUid) {
   $("#toBottom").classList.add("hidden");
   $("#app").classList.add("in-chat");
   if (matchMedia("(max-width:799px)").matches && !(history.state && history.state.chat)) history.pushState({ chat: 1 }, "");
-  updateHeader(); updateStatus(); play("pop");
+  onRoomOpened(); updateHeader(); updateStatus(); play("pop");
 
   if (!askedNotify && "Notification" in window && Notification.permission === "default") { askedNotify = true; try { Notification.requestPermission(); } catch (e) {} }
 
@@ -1397,7 +1431,8 @@ async function openRoom(kind, gid, otherUid) {
     clearInterval(statusTimer); statusTimer = setInterval(updateStatus, 3000);
   }
 
-  const q = query(msgColFor(cid, kind === "group"), orderBy("createdAt", "desc"), limit(MSG_LIMIT));
+  const clr = clearedAt(kind, cid);
+  const q = query(msgColFor(cid, kind === "group"), ...(clr ? [where("createdAt", ">", new Date(clr))] : []), orderBy("createdAt", "desc"), limit(MSG_LIMIT));
   state.unsubMsgs = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
     const list = snap.docs.map(d => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
     const wasLoaded = msgsLoaded; msgsLoaded = true;
@@ -1444,6 +1479,7 @@ window.addEventListener("popstate", () => { if (state.chatId) closeChat(); });
 
 function updateStatus() {
   if (!state.chatId) return;
+  chatExtras();
   const s = $("#roomStatus");
   if (isGroup()) { const g = groupMap.get(state.chatId); s.textContent = g ? g.members.length + " members · tap for info" : ""; s.classList.remove("live"); return; }
   if (!state.other) return;
@@ -1637,6 +1673,7 @@ function openMenu(row) {
   const opt = (icon, label, fn, cls) => { const b = el("button", "opt" + (cls ? " " + cls : "")); b.innerHTML = icon + "<span>" + label + "</span>"; b.onclick = () => { closeMenu(); fn(); }; menu.append(b); };
   opt(ICON.reply, "Reply", () => startReply(m));
   if (m.type === "text" && m.from === state.me.uid) opt(ICON.edit, "Edit", () => startEdit(m));
+  if (canPinMsgs()) opt(ICON.pin, ((curData() && curData().pins) || []).some((p) => p.id === m.id) ? "Unpin message" : "Pin message", () => togglePinMsg(m));
   if (m.type === "text") opt(ICON.copy, "Copy", () => { navigator.clipboard && navigator.clipboard.writeText(m.text).then(() => toast("Copied"), () => toast("Could not copy")); });
   const g = isGroup() ? groupMap.get(state.chatId) : null;
   const canDelete = m.from === state.me.uid || (g && g.admins.includes(state.me.uid));
@@ -1674,6 +1711,7 @@ $("#rpClose").onclick = clearReply;
 
 /* ---------- sending ---------- */
 function sendMessage(payload) {
+  if (!canSendType(payload.type)) { toast("You can't send this in this chat."); return Promise.resolve(); }
   const me = state.me.uid, cid = state.chatId, group = isGroup();
   const preview = payload.type === "text" ? payload.text.slice(0, 80) : payload.type === "image" ? "📷 Photo" : payload.type === "sticker" ? "🎟️ Sticker" : "🎤 Voice message";
   const extra = state.replyTo ? { reply: state.replyTo } : {};
@@ -1902,6 +1940,7 @@ function refreshExtras() {
     }
     row.querySelectorAll(".txt,.chip,.quote span").forEach(emojify);
   });
+  if (cs.open && cs.q) runChatSearch(true, true);
 }
 
 /* =====================================================
@@ -2464,6 +2503,320 @@ function stopOnline() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") stopOnline(); });
 window.addEventListener("pagehide", stopOnline);
+
+/* =====================================================
+   PIN CHATS · PIN MESSAGES · 3-DOTS MENU · SEARCH IN CHAT
+   BLOCK / UNFRIEND / CLEAR HISTORY · GROUP PERMISSIONS
+   ===================================================== */
+Object.assign(ICON, {
+  dots:  '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg>',
+  search: ico('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  pin:   ico('<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>'),
+  ban:   ico('<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'),
+  userx: ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>'),
+  up:    ico('<path d="m18 15-6-6-6 6"/>')
+});
+const MAX_PIN_CHATS = 3, MAX_PIN_MSGS = 10;
+$("#csUp").innerHTML = ICON.up; $("#csDown").innerHTML = ICON.chev; $("#csClose").innerHTML = ICON.x;
+$("#pinIcon").innerHTML = ICON.pin; $("#pinX").innerHTML = ICON.x;
+
+/* ---------- pinned chats (max 3, kept in my profile) ---------- */
+function pinSorted(items) {
+  const pins = (state.me && state.me.pinned) || [];
+  const rank = (it) => { const i = pins.indexOf(it.kind + ":" + it.id); return i < 0 ? 999 : i; };
+  return items.slice().sort((a, b) => rank(a) - rank(b));
+}
+async function togglePinChat(key) {
+  const cur = state.me.pinned || [];
+  let next;
+  if (cur.includes(key)) next = cur.filter((x) => x !== key);
+  else { if (cur.length >= MAX_PIN_CHATS) { toast("You can pin up to " + MAX_PIN_CHATS + " chats."); return; } next = [...cur, key]; }
+  try {
+    await updateDoc(doc(db, "users", state.me.uid), { pinned: next });
+    state.me = { ...state.me, pinned: next }; profiles.set(state.me.uid, state.me);
+    refreshLists(); toast(cur.includes(key) ? "Chat unpinned" : "Chat pinned"); play("pop");
+  } catch (e) { console.error(e); toast("Could not pin this chat."); }
+}
+function addPinMenu(row, it) {
+  const key = it.kind + ":" + it.id, pinned = (state.me.pinned || []).includes(key);
+  if (pinned) { const end = row.querySelector(".end"); if (end) { const pi = el("span"); pi.innerHTML = ICON.pin; end.append(pi); } }
+  const show = (x, y) => {
+    closeMenu();
+    const menu = el("div", "menu"); menu.id = "menu";
+    const b = el("button", "opt"); b.innerHTML = ICON.pin + "<span>" + (pinned ? "Unpin chat" : "Pin chat") + "</span>";
+    b.onclick = () => { closeMenu(); togglePinChat(key); };
+    menu.append(b); document.body.append(menu);
+    menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + "px";
+    menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px";
+  };
+  row.addEventListener("contextmenu", (e) => { e.preventDefault(); show(e.clientX, e.clientY); });
+  let lp; row._lp = false;
+  row.addEventListener("touchstart", (e) => { const t = e.touches[0]; lp = setTimeout(() => { row._lp = true; show(t.clientX, t.clientY); }, 550); }, { passive: true });
+  ["touchend", "touchmove", "touchcancel"].forEach((ev) => row.addEventListener(ev, () => clearTimeout(lp), { passive: true }));
+  row.addEventListener("click", (e) => { if (row._lp) { row._lp = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+
+/* ---------- per-chat theme ---------- */
+const WALL_BG = [
+  "radial-gradient(var(--line) 1.2px,transparent 1.2px) 0 0/11px 11px, var(--w0)",
+  "linear-gradient(160deg,var(--w1a),var(--w1b))",
+  "linear-gradient(160deg,var(--w2a),var(--w2b))",
+  "linear-gradient(160deg,var(--w3a),var(--w3b))",
+  "linear-gradient(160deg,var(--w4a),var(--w4b))",
+  "var(--w0)"
+];
+const wallKey = () => "wink-wall:" + state.chatKind + ":" + state.chatId;
+function applyWall() { msgsBox.dataset.wall = lsGet(wallKey(), lsGet("wink-wall", "0")); }
+function openThemePicker() {
+  const cur = parseInt(msgsBox.dataset.wall, 10) || 0;
+  openModal((sh) => {
+    sh.innerHTML = '<div class="sh-head"><h2>Chat theme</h2><button class="icon-btn" data-close aria-label="Close"></button></div><div class="wallgrid" id="wgrid"></div><div class="hint" style="padding:10px 0 0">Applies only to this chat.</div>';
+    const grid = sh.querySelector("#wgrid");
+    WALL_NAMES.forEach((n, i) => {
+      const b = el("button", "wallsw" + (i === cur ? " on" : "")); b.type = "button"; b.style.background = WALL_BG[i];
+      const lb = el("span"); lb.textContent = n; b.append(lb);
+      b.onclick = () => { lsSet(wallKey(), String(i)); applyWall(); play("pop"); closeModal(); };
+      grid.append(b);
+    });
+  });
+}
+
+/* ---------- jump helper ---------- */
+function jumpToMsg(id) {
+  const r = rows.get(id); if (!r) return false;
+  r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.add("flash"); setTimeout(() => r.classList.remove("flash"), 1100);
+  return true;
+}
+
+/* ---------- pinned messages ---------- */
+let pinIdx = 0, pinSig = "";
+function canPinMsgs() {
+  if (!state.chatId) return false;
+  if (!isGroup()) return true;
+  const g = groupMap.get(state.chatId); return !!(g && g.admins.includes(state.me.uid));
+}
+async function togglePinMsg(m) {
+  const cd = curData(), pins = (cd && cd.pins) || [], has = pins.some((p) => p.id === m.id);
+  let next;
+  if (has) next = pins.filter((p) => p.id !== m.id);
+  else { if (pins.length >= MAX_PIN_MSGS) { toast("You can pin up to " + MAX_PIN_MSGS + " messages."); return; } next = [...pins, { id: m.id, t: snippetOf(m).slice(0, 60), by: state.me.uid }]; }
+  try { await updateDoc(chatDocRef(), { pins: next }); toast(has ? "Message unpinned" : "Message pinned"); play("pop"); }
+  catch (e) { console.error(e); toast("Could not pin this message."); }
+}
+function renderPinBar() {
+  const cd = curData(), pins = (cd && cd.pins) || [], bar = $("#pinBar");
+  if (!pins.length) { bar.classList.add("hidden"); pinSig = ""; return; }
+  const list = [...pins].reverse();                       // newest first
+  if (pinIdx >= list.length) pinIdx = 0;
+  const sig = JSON.stringify(list) + "|" + pinIdx + "|" + canPinMsgs();
+  if (sig === pinSig) return; pinSig = sig;
+  const p = list[pinIdx];
+  $("#pinTitle").textContent = "Pinned message" + (list.length > 1 ? " " + (pinIdx + 1) + "/" + list.length : "");
+  const t = $("#pinText"); t.textContent = p.t || "Message"; emojify(t);
+  $("#pinX").classList.toggle("hidden", !canPinMsgs());
+  bar.classList.remove("hidden");
+}
+$("#pinBar").onclick = (e) => {
+  if (e.target.closest("#pinX")) return;
+  const cd = curData(), list = [...((cd && cd.pins) || [])].reverse(); if (!list.length) return;
+  const p = list[pinIdx % list.length];
+  if (!jumpToMsg(p.id)) toast("That message is older than the loaded messages.");
+  pinIdx = (pinIdx + 1) % list.length; pinSig = ""; renderPinBar();
+};
+$("#pinX").onclick = async (e) => {
+  e.stopPropagation();
+  const cd = curData(), list = [...((cd && cd.pins) || [])].reverse(), p = list[pinIdx % (list.length || 1)];
+  if (!p || !canPinMsgs()) return;
+  try { await updateDoc(chatDocRef(), { pins: ((cd && cd.pins) || []).filter((x) => x.id !== p.id) }); play("pop"); } catch (er) { toast("Could not unpin."); }
+};
+
+/* ---------- search inside a chat ---------- */
+const cs = { open: false, q: "", hits: [], idx: -1 };
+function openChatSearch() { cs.open = true; $("#chatSearch").classList.remove("hidden"); $("#csInput").focus(); }
+function closeChatSearch() {
+  cs.open = false; cs.q = ""; cs.hits = []; cs.idx = -1;
+  $("#chatSearch").classList.add("hidden"); $("#csInput").value = ""; $("#csCount").textContent = "";
+  rows.forEach((r) => r.classList.remove("hit", "hit-cur"));
+}
+function runChatSearch(keepIdx, noScroll) {
+  const q = $("#csInput").value.trim().toLowerCase(); cs.q = q;
+  rows.forEach((r) => r.classList.remove("hit", "hit-cur"));
+  cs.hits = [];
+  if (q) [...msgsBox.children].forEach((r) => { const m = r._m; if (m && m.type === "text" && (m.text || "").toLowerCase().includes(q)) { cs.hits.push(r); r.classList.add("hit"); } });
+  if (!cs.hits.length) cs.idx = -1; else if (!keepIdx || cs.idx < 0 || cs.idx >= cs.hits.length) cs.idx = cs.hits.length - 1;
+  focusHit(noScroll);
+}
+function focusHit(noScroll) {
+  cs.hits.forEach((r) => r.classList.remove("hit-cur"));
+  const r = cs.hits[cs.idx];
+  if (r) { r.classList.add("hit-cur"); if (!noScroll) r.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  $("#csCount").textContent = !cs.q ? "" : (cs.hits.length ? (cs.idx + 1) + "/" + cs.hits.length : "No results");
+}
+function stepHit(d) { if (!cs.hits.length) return; cs.idx = (cs.idx + d + cs.hits.length) % cs.hits.length; focusHit(); }
+$("#csInput").addEventListener("input", () => runChatSearch(false));
+$("#csInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); stepHit(e.shiftKey ? 1 : -1); } if (e.key === "Escape") closeChatSearch(); });
+$("#csUp").onclick = () => stepHit(-1);
+$("#csDown").onclick = () => stepHit(1);
+$("#csClose").onclick = closeChatSearch;
+$("#csOlder").onclick = () => searchOlder();
+async function searchOlder() {
+  const q = $("#csInput").value.trim().toLowerCase();
+  if (!q) { toast("Type something to search first."); return; }
+  toast("Searching…");
+  let found = [];
+  try {
+    const clr = clearedAt(state.chatKind, state.chatId);
+    const snap = await getDocs(query(msgColFor(state.chatId, isGroup()), ...(clr ? [where("createdAt", ">", new Date(clr))] : []), orderBy("createdAt", "desc"), limit(300)));
+    found = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => m.type === "text" && (m.text || "").toLowerCase().includes(q));
+  } catch (e) { console.error(e); toast("Search failed."); return; }
+  openModal((sh) => {
+    sh.innerHTML = '<div class="sh-head"><h2>Search results</h2><button class="icon-btn" data-close aria-label="Close"></button></div><div id="srInfo" style="color:var(--muted);margin-bottom:8px"></div><div id="srList"></div>';
+    sh.querySelector("#srInfo").textContent = found.length + " match" + (found.length === 1 ? "" : "es") + " in the last 300 messages";
+    const list = sh.querySelector("#srList");
+    found.forEach((m) => {
+      const it = el("div", "item"), mid = el("div", "mid"), nm = el("div", "nm"), pv = el("div", "pv"), d = tsDate(m.createdAt);
+      nm.textContent = (m.from === state.me.uid ? "You" : dname(profiles.get(m.from))) + " · " + d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + fmtTime(d);
+      pv.style.whiteSpace = "normal"; pv.textContent = m.text;
+      mid.append(nm, pv); it.append(mid);
+      it.onclick = () => { if (rows.has(m.id)) { closeModal(); jumpToMsg(m.id); } else toast("That message is older than the loaded chat."); };
+      list.append(it);
+    });
+  });
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cs.open) closeChatSearch(); });
+
+/* ---------- block / unfriend / clear history ---------- */
+const clearedAt = (kind, cid) => { const c = state.me && state.me.cleared; return (c && c[kind + "_" + cid]) || 0; };
+async function setBlocked(on) {
+  const cd = chatMap.get(state.chatId) || {}, me = state.me.uid, cur = cd.blockedBy || [];
+  const next = on ? [...cur.filter((x) => x !== me), me] : cur.filter((x) => x !== me);
+  try { await updateDoc(chatDocRef(), { blockedBy: next }); toast(on ? "User blocked" : "User unblocked"); play("pop"); }
+  catch (e) { console.error(e); toast("Could not update."); }
+}
+function doBlock() { if (confirm("Block this user? Neither of you can send messages until you unblock.")) setBlocked(true); }
+async function doUnfriend() {
+  const uid = state.other.uid;
+  if (!confirm("Unfriend this person? You both stop being able to message each other until you connect again.")) return;
+  try {
+    await updateDoc(chatDocRef(), { locked: true });
+    await deleteDoc(doc(db, "requests", pairId(state.me.uid, uid)));
+    toast("Unfriended"); play("del");
+  } catch (e) { console.error(e); toast("Could not unfriend."); }
+}
+function unlockChat(uid) {
+  const cid = pairId(state.me.uid, uid), cd = chatMap.get(cid);
+  if (cd && cd.locked) updateDoc(doc(db, "chats", cid), { locked: deleteField() }).catch(() => {});
+}
+async function clearHistory() {
+  if (!confirm("Clear all messages in this chat for you? Other people keep their copy.")) return;
+  const kind = state.chatKind, cid = state.chatId, other = state.other, key = kind + "_" + cid, now = Date.now();
+  try {
+    await updateDoc(doc(db, "users", state.me.uid), { ["cleared." + key]: now });
+    state.me = { ...state.me, cleared: { ...(state.me.cleared || {}), [key]: now } }; profiles.set(state.me.uid, state.me);
+    toast("History cleared"); play("del");
+    refreshLists();
+    openRoom(kind, kind === "group" ? cid : null, other ? other.uid : null);
+  } catch (e) { console.error(e); toast("Could not clear the history."); }
+}
+
+/* ---------- who can send what in this chat ---------- */
+function canSendType(t) {
+  if (!state.chatId) return false;
+  if (isGroup()) {
+    const g = groupMap.get(state.chatId); if (!g) return false;
+    if (g.admins.includes(state.me.uid)) return true;
+    const p = g.perms || {};
+    if (p.messages === false) return false;
+    if ((t === "image" || t === "voice") && p.media === false) return false;
+    if (t === "sticker" && p.stickers === false) return false;
+    return true;
+  }
+  const cd = chatMap.get(state.chatId); if (!cd) return true;
+  return !(cd.locked || (cd.blockedBy && cd.blockedBy.length));
+}
+act.addEventListener("click", (e) => {
+  if (act.dataset.mode !== "send" && !canSendType("voice")) { e.stopImmediatePropagation(); toast("You can't send voice messages here."); }
+}, true);
+function applyLock() {
+  if (!state.chatId) return;
+  const note = $("#lockNote"), nb = $("#normalBar"), me = state.me.uid;
+  let msg = "", btn = null;
+  if (isGroup()) {
+    const g = groupMap.get(state.chatId), admin = !!(g && g.admins.includes(me)), p = (g && g.perms) || {};
+    $("#attach").classList.toggle("hidden", !(admin || (p.messages !== false && p.media !== false)));
+    $("#stickerBtn").classList.toggle("hidden", !(admin || (p.messages !== false && p.stickers !== false)));
+    if (!(admin || p.messages !== false)) msg = "Only admins can send messages in this group.";
+  } else if (state.other) {
+    const cd = chatMap.get(state.chatId) || {}, bl = cd.blockedBy || [], uid = state.other.uid, r = rel(uid);
+    $("#attach").classList.remove("hidden"); $("#stickerBtn").classList.remove("hidden");
+    if (bl.includes(me)) { msg = "You blocked this user."; btn = ["Unblock", () => setBlocked(false)]; }
+    else if (bl.length) msg = "You can't send messages to this user.";
+    else if (cd.locked) {
+      if (r && r.status === "accepted") unlockChat(uid);
+      else if (!r) { msg = "You are no longer connected."; btn = ["Send request", () => sendReq(uid)]; }
+      else if (r.dir === "in") { msg = "This person sent you a request."; btn = ["Accept", () => acceptReq(uid)]; }
+      else msg = "Request sent. Waiting for them to accept.";
+    }
+  }
+  note.classList.toggle("hidden", !msg);
+  if (msg) {
+    $("#lockText").textContent = msg;
+    const lb = $("#lockBtn");
+    if (btn) { lb.textContent = btn[0]; lb.onclick = btn[1]; lb.classList.remove("hidden"); } else lb.classList.add("hidden");
+    nb.classList.add("hidden"); $("#emojiPanel").classList.add("hidden"); stPanel.classList.add("hidden");
+  } else if (!recording) nb.classList.remove("hidden");
+}
+function chatExtras() { applyLock(); renderPinBar(); }
+function onRoomOpened() {
+  closeChatSearch(); pinIdx = 0; pinSig = ""; $("#pinBar").classList.add("hidden"); applyWall();
+}
+
+/* ---------- 3-dots menu (replaces the old wallpaper button) ---------- */
+const dotsBtn = $("#wallBtn");
+dotsBtn.innerHTML = ICON.dots; dotsBtn.title = "Chat options"; dotsBtn.setAttribute("aria-label", "Chat options");
+dotsBtn.onclick = (e) => {
+  e.stopPropagation(); closeMenu();
+  if (!state.chatId) return;
+  const menu = el("div", "menu"); menu.id = "menu";
+  const opt = (icon, label, fn, cls) => { const b = el("button", "opt" + (cls ? " " + cls : "")); b.innerHTML = icon + "<span>" + label + "</span>"; b.onclick = () => { closeMenu(); fn(); }; menu.append(b); };
+  const key = state.chatKind + ":" + state.chatId, pinned = (state.me.pinned || []).includes(key);
+  opt(ICON.search, "Search in chat", openChatSearch);
+  opt(ICON.palette, "Change theme", openThemePicker);
+  opt(ICON.pin, pinned ? "Unpin chat" : "Pin chat", () => togglePinChat(key));
+  if (isGroup()) opt(ICON.users, "Group info", openGroupInfo);
+  else {
+    const cd = chatMap.get(state.chatId) || {}, iBlocked = (cd.blockedBy || []).includes(state.me.uid), r = rel(state.other.uid);
+    opt(ICON.ban, iBlocked ? "Unblock user" : "Block user", () => (iBlocked ? setBlocked(false) : doBlock()));
+    if (r && r.status === "accepted") opt(ICON.userx, "Unfriend", doUnfriend, "del");
+  }
+  opt(ICON.trash, "Clear history", clearHistory, "del");
+  document.body.append(menu);
+  const r2 = dotsBtn.getBoundingClientRect();
+  menu.style.top = (r2.bottom + 6) + "px";
+  menu.style.left = Math.max(8, Math.min(r2.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + "px";
+};
+
+/* ---------- group: admin permissions ---------- */
+function permsSection(sh, g, gid) {
+  const box = document.createElement("div");
+  box.innerHTML = '<label class="lbl">Member permissions <span style="font-weight:600">(admins can always send)</span></label><div id="pmRows"></div>';
+  const wrap = box.querySelector("#pmRows");
+  const perms = { messages: true, media: true, stickers: true, ...(g.perms || {}) };
+  [["messages", "Send messages"], ["media", "Send media (photos & voice)"], ["stickers", "Send stickers"]].forEach(([k, label]) => {
+    const r = el("div", "set-row"), sp = el("span"), b = el("button", "pill alt");
+    sp.textContent = label; b.type = "button";
+    const paint = () => { b.textContent = perms[k] ? "On" : "Off"; };
+    paint();
+    b.onclick = async () => {
+      const next = { ...perms, [k]: !perms[k] };
+      try { await updateDoc(doc(db, "groups", gid), { perms: next }); perms[k] = next[k]; paint(); play("pop"); }
+      catch (e) { console.error(e); toast("Could not change this permission."); }
+    };
+    r.append(sp, b); wrap.append(r);
+  });
+  const anchor = sh.querySelector("#giCode").parentElement.previousElementSibling;
+  sh.insertBefore(box, anchor);
+}
 </script>
 </body>
 </html>
