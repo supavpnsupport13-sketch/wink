@@ -282,6 +282,7 @@ img.emo{width:1.3em;height:1.3em;vertical-align:-.3em;display:inline-block;filte
 #viewer .btn.ghost{background:#2a2147;color:#fff;box-shadow:0 5px 0 #130c28}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1A1033;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;font-weight:700;z-index:80;max-width:90%;text-align:center;box-shadow:0 10px 20px -6px rgba(0,0,0,.5)}
 
+#msgs[data-older]::before{content:attr(data-older);display:block;text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:6px 0 10px}
 .item .end svg.i{width:14px;height:14px;color:var(--brand)}
 .chatsearch{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
 .chatsearch input{flex:1;min-width:0;padding:9px 14px;border-radius:20px;border:0;background:var(--hover);color:var(--ink);font-size:15px;box-shadow:inset 0 3px 6px rgba(0,0,0,.1)}
@@ -1453,7 +1454,9 @@ async function openRoom(kind, gid, otherUid) {
       const x = c.doc.data({ serverTimestamps: "estimate" });
       return x.from !== state.me.uid && x.type !== "system" && x.createdAt && x.createdAt.toMillis() > openedAt - 3000;
     })) play("recv");
-    renderMessages(list);
+    mergeLive(snap, list);
+    renderMessages(sortedStore());
+    maybeFillScreen();
   }, () => toast("Could not load messages."));
   markRead();
   if (matchMedia("(pointer:fine)").matches) $("#text").focus();
@@ -1471,7 +1474,7 @@ function updateHeader() {
 }
 
 function stopMsgs() {
-  stopOnline();
+  stopOnline(); stopPages();
   state.unsubMsgs && state.unsubMsgs(); state.unsubMsgs = null;
   state.unsubPresence && state.unsubPresence(); state.unsubPresence = null;
   clearInterval(statusTimer);
@@ -1691,7 +1694,7 @@ function openMenu(row) {
   const canDelete = m.from === state.me.uid || (g && g.admins.includes(state.me.uid));
   if (canDelete) opt(ICON.trash, "Delete for everyone", async () => {
     if (!confirm("Delete this message for everyone?")) return;
-    try { await deleteDoc(msgDoc(m.id)); play("del"); } catch (e) { toast("Could not delete."); }
+    try { await deleteDoc(msgDoc(m.id)); dropMsg(m.id); play("del"); } catch (e) { toast("Could not delete."); }
   }, "del");
   document.body.append(menu);
   const r = row.querySelector(".bubble").getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -2818,7 +2821,7 @@ function applyLock() {
 }
 function chatExtras() { applyLock(); renderPinBar(); }
 function onRoomOpened() {
-  closeChatSearch(); pinIdx = 0; pinSig = ""; $("#pinBar").classList.add("hidden"); applyWall();
+  resetHistory(); closeChatSearch(); pinIdx = 0; pinSig = ""; $("#pinBar").classList.add("hidden"); applyWall();
 }
 
 /* ---------- 3-dots menu (replaces the old wallpaper button) ---------- */
@@ -2867,6 +2870,64 @@ function permsSection(sh, g, gid) {
   const anchor = sh.querySelector("#giCode").parentElement.previousElementSibling;
   sh.insertBefore(box, anchor);
 }
+
+/* =====================================================
+   OLDER MESSAGES: nothing disappears any more
+   The live listener still watches the newest 50 messages. Everything that was
+   shown stays on screen, and scrolling to the top loads 50 older ones at a time.
+   ===================================================== */
+let msgStore = new Map(), pageUnsubs = [], histToken = 0, noMoreOlder = false, loadingOlder = false, liveDecided = false;
+const msgMs = (m) => tsDate(m.createdAt).getTime();
+const sortedStore = () => [...msgStore.values()].sort((a, b) => msgMs(a) - msgMs(b) || (a.id < b.id ? -1 : 1));
+function setOlderNote(t) { if (t) msgsBox.dataset.older = t; else delete msgsBox.dataset.older; }
+function stopPages() { pageUnsubs.forEach((u) => { try { u(); } catch (e) {} }); pageUnsubs = []; }
+function resetHistory() { stopPages(); histToken++; msgStore = new Map(); noMoreOlder = false; loadingOlder = false; liveDecided = false; setOlderNote(""); }
+function dropRow(id) { const r = rows.get(id); if (r) { r.remove(); rows.delete(id); } }
+function dropMsg(id) { msgStore.delete(id); dropRow(id); }
+
+function mergeLive(snap, list) {
+  const full = snap.docs.length >= MSG_LIMIT, minMs = list.length ? msgMs(list[0]) : 0;
+  snap.docChanges().forEach((ch) => {
+    if (ch.type !== "removed") return;
+    const x = ch.doc.data({ serverTimestamps: "estimate" });
+    const ms = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now();
+    if (full && ms < minMs) return;            // it only slid out of the newest-50 window: keep it on screen
+    msgStore.delete(ch.doc.id);                // a real delete
+  });
+  list.forEach((m) => msgStore.set(m.id, m));
+  if (!liveDecided && !snap.metadata.fromCache) { liveDecided = true; noMoreOlder = snap.docs.length < MSG_LIMIT; }
+}
+
+function renderKeepScroll() {
+  const top = msgsBox.scrollTop, h = msgsBox.scrollHeight;
+  firstRender = true;                          // no pop-in animation / no "new message" counting
+  renderMessages(sortedStore());
+  msgsBox.scrollTop = top + (msgsBox.scrollHeight - h);
+}
+function maybeFillScreen() {
+  if (!noMoreOlder && liveDecided && !loadingOlder && msgsBox.scrollHeight <= msgsBox.clientHeight + 40) setTimeout(loadOlder, 0);
+}
+function loadOlder() {
+  if (loadingOlder || noMoreOlder || !state.chatId || !liveDecided) return;
+  const oldest = sortedStore()[0];
+  if (!oldest || !oldest.createdAt || !oldest.createdAt.toMillis) return;
+  loadingOlder = true; setOlderNote("Loading older messages…");
+  const myTok = histToken, kind = state.chatKind, cid = state.chatId, clr = clearedAt(kind, cid);
+  let first = true;
+  const q = query(msgColFor(cid, kind === "group"), ...(clr ? [where("createdAt", ">", new Date(clr))] : []),
+    where("createdAt", "<", oldest.createdAt), orderBy("createdAt", "desc"), limit(MSG_LIMIT));
+  const unsub = onSnapshot(q, (snap) => {
+    if (myTok !== histToken) return;
+    snap.docChanges().forEach((ch) => { if (ch.type === "removed") dropMsg(ch.doc.id); });
+    snap.docs.forEach((d) => msgStore.set(d.id, { id: d.id, pending: false, ...d.data({ serverTimestamps: "estimate" }) }));
+    const wasFirst = first;
+    if (first) { first = false; noMoreOlder = snap.docs.length < MSG_LIMIT; loadingOlder = false; setOlderNote(""); }
+    renderKeepScroll();
+    if (wasFirst) maybeFillScreen();
+  }, (e) => { console.error(e); if (myTok === histToken) { loadingOlder = false; setOlderNote(""); toast("Could not load older messages."); } });
+  pageUnsubs.push(unsub);
+}
+msgsBox.addEventListener("scroll", () => { if (msgsBox.scrollTop < 150) loadOlder(); }, { passive: true });
 </script>
 </body>
 </html>
